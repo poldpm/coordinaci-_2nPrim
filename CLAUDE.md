@@ -708,6 +708,8 @@ reinstal·lar la PWA per veure els canvis.
     · `prova_resp_a11y.js` — 360/390/768/1024/1440 px i horitzontal, contrast WCAG,
       focus visible, etiquetes, pes tipogràfic i consola/xarxa/rendiment.
     · `prova_regressio.js` — un bloc per cada error trobat el 31-12-2026.
+    · `prova_regressio2.js` — i un per cada regressió que van introduir aquelles
+      mateixes correccions, trobada a la segona exploració.
     Segur per disseny: a `127.0.0.1` l'app fa servir **`coord_proves`** (§3), mai la de
     producció, i els scripts **tallen tota la sortida a internet** i sembren una còpia
     local amb noms d'alumne **inventats**.
@@ -738,6 +740,25 @@ reinstal·lar la PWA per veure els canvis.
   - `provaRecarregar` mirava `PENDING.length`: amb una acció apartada per sempre (§7), el
     dispositiu **no agafava mai** cap versió nova del codi;
   - la rajola d'Eines deia «Encara buit» sempre, perquè `metaLabel` no hi tenia branca.
+  **I, la mateixa tarda, sis regressions que havien introduït aquelles correccions** —per
+  això la segona exploració amb ulls nous (fase 16) no és opcional:
+  - ⚠️ **sanejar el cos a l'editor ric ESCAPÇAVA text al servidor**: `sanitizeHtml('si
+    a<b, parlem-ne')` torna `'si a'` (el parser llegeix «<b,» com una etiqueta i s'empassa
+    la resta). Abans el text quedava sencer a Firestore i només es veia tallat; amb el
+    sanejat, obrir i desar l'escapçava **per sempre**. Ara, si en treure les etiquetes ben
+    formades encara hi queda un «<», el cos es tracta com a text pla i s'escapa;
+  - tancar la sessió esborrava `coord_reptes_migrat` (el pany de `reptMigraLocal`) però no
+    `coord_reptes`: **ressuscitava** registres esborrats i els tornava a pujar, i deixava
+    noms d'alumne al navegador. Ara és al revés, que és el correcte;
+  - el salt de setmana de vacances feia que la capçalera digués «· aquesta setmana» d'una
+    setmana que no ho era i que desaparegués el botó «↺ Ves a la setmana actual»:
+    `progCurrentIdx()` (quina s'obre) i `progRealIdx()` (quina és ara) són coses diferents;
+  - amagar el botó flotant només mirava `.aut-taula` → assistència, pícnics i la carpeta
+    viatgera (`.att-grid`) seguien amb caselles tapades;
+  - i amagar-lo del tot deixava les llistes llargues **sense cap navegació**, perquè la
+    barra de dalt no era enganxada. Ara `.topbar` és `sticky`;
+  - `goHome()` amb `CURRENT=null` reiniciava TOT: tornaves a la Programació i havies
+    perdut la setmana on eres. Només calia `EINA=null; CURRENT_SUB=null`.
 - Cada canvi: edició petita i incremental, validar, i (si escau) provar la lògica
   de dates amb un mini-script de node abans de donar-ho per bo.
 

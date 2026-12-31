@@ -44,7 +44,8 @@ done
 titol "Prova en navegador"
 if node -e 'require("playwright-core")' 2>/dev/null; then
   for p in scripts/prova_navegador.js scripts/prova_seccions.js \
-           scripts/prova_adversarial.js scripts/prova_resp_a11y.js scripts/prova_regressio.js; do
+           scripts/prova_adversarial.js scripts/prova_resp_a11y.js scripts/prova_regressio.js \
+           scripts/prova_regressio2.js; do
     node "$p" 2>/dev/null | tail -1 || MAL=$((MAL+1))
   done
 else

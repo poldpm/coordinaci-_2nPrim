@@ -125,7 +125,12 @@ a{color:var(--teal)}
 #app.blur{filter:blur(3px);pointer-events:none;user-select:none}
 
 /* topbar (home pill only — no menu) */
-.topbar{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+/* Enganxada: a les llistes llargues (25 alumnes) el botó d'inici quedava fora de
+   pantalla i, amb el botó flotant amagat, no hi havia cap manera de sortir d'allà
+   sense tornar a dalt de tot. */
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:10px;
+  position:sticky;top:0;z-index:45;padding:6px 0;
+  background:linear-gradient(180deg,var(--bg) 70%,transparent)}
 .home-pill{display:flex;align-items:center;gap:9px;background:var(--panel);border:1.5px solid var(--line);
   border-radius:999px;padding:6px 14px 6px 8px;box-shadow:var(--shadow-sm);font-weight:800;color:var(--teal)}
 .home-pill img{width:30px;height:30px;object-fit:contain}
@@ -169,7 +174,7 @@ a{color:var(--teal)}
 .pm-nrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 /* el text i el botó de tancar sessió no caben de costat en un mòbil estret */
 .pm-nrow .pm-ntxt{flex:1 1 180px;min-width:0}
-.pm-nrow .btn-danger{flex:0 0 auto}
+.pm-nrow .btn-danger{flex:0 0 auto;min-height:40px}
 .pm-ntxt{flex:1}
 .pm-ntxt b{display:block;color:var(--teal-ink);font-family:var(--font-d);font-weight:600}
 .pm-ntxt small{color:var(--muted);font-weight:700;font-size:.82rem}
@@ -3069,7 +3074,20 @@ function richEditor(initialHtml){
      l'editor el carregava cru: clicar ✏️ per editar una entrada amb un cos maliciós
      executava el codi. Comprovat en un Chrome de debò amb quatre càrregues (img
      onerror i tres mXSS): totes bloquejades a la targeta i totes executades a l'editor. */
-  const ed=el('div','rich-ed'); ed.contentEditable='true'; ed.innerHTML=sanitizeHtml(initialHtml||'');
+  const ed=el('div','rich-ed'); ed.contentEditable='true';
+  /* ⚠️ Sanejar SÍ, però sense menjar-se text. sanitizeHtml('si a<b, parlem-ne') torna
+     'si a': el parser llegeix «<b,» com una etiqueta i s'empassa la resta. Com que
+     l'editor desa el que té, obrir i desar una entrada així l'escapçava AL SERVIDOR i ja
+     no es podia recuperar. Si sanejar escurça el TEXT, el cos no era HTML: era text pla
+     amb un «<» a dins, i s'ha de mostrar escapat, no retallat. */
+  (function(){
+    const cru=String(initialHtml||'');
+    /* Treu les etiquetes ben formades. Si encara hi queda cap «<», el cos NO és HTML:
+       és text pla amb un «<» a dins («si a<b, parlem-ne», «9<10»), i s'ha de mostrar
+       escapat. Si no en queda cap, és HTML de debò i es saneja com toca. */
+    const sobra = cru.replace(/<\/?[a-zA-Z][^>]*>/g, '').indexOf('<') >= 0;
+    ed.innerHTML = sobra ? esc(cru) : sanitizeHtml(cru);
+  })();
   const btn=(label,title,fn)=>{ const b=el('button','rich-btn'); b.type='button'; b.title=title; b.innerHTML=label;
     b.onmousedown=e=>e.preventDefault(); b.onclick=()=>{ ed.focus(); fn(); }; return b; };
   const sep=()=>el('span','rich-sep');
@@ -3349,10 +3367,12 @@ $('#avisBtn').onclick=()=>openSection(AVIS_SEC);
 
 /* ---------- HOME ---------- */
 function goHome(){
-  /* ⚠️ CURRENT=null: openSection només reinicia l'estat de dins d'una secció quan
-     `id!==CURRENT`. Si la portada el deixava apuntant a «eines», tornar-hi des de la
-     portada et deixava dins de l'última eina en comptes de la llista (bug real). */
-  CURRENT=null; CURRENT_SUB=null;
+  /* El que estava trencat era NOMÉS l'eina: openSection només reinicia l'estat de dins
+     d'una secció quan `id!==CURRENT`, i la portada deixava CURRENT apuntant a «eines».
+     ⚠️ Posar-hi CURRENT=null ho reiniciava TOT, i això era pitjor: tornaves a la
+     Programació i havies perdut la setmana on eres (al mòbil, el botó enrere va a la
+     portada, així que passava constantment). Es reinicia només el que calia. */
+  EINA=null; CURRENT_SUB=null;
   try{ $('#launcher').classList.remove('tapat'); }catch(e){}
   EDITING=null; SCHEDULING=null; PICNIC_SUB=null; PICNIC_RESULT=null; AUT_SUB=null; AUT_CONFIG=false;
   $('#section').classList.add('hidden'); $('#section').innerHTML='';
@@ -4253,7 +4273,9 @@ function ajustaLauncher(){
   try{
     const S=$('#section'), L=$('#launcher');
     if(!L) return;
-    const graella = S && !S.classList.contains('hidden') && !!S.querySelector('.aut-taula');
+    /* .aut-taula = llibres, autoritzacions, gestió de grups
+       .att-grid   = assistència, pícnics i la carpeta viatgera (🎒) */
+    const graella = S && !S.classList.contains('hidden') && !!S.querySelector('.aut-taula, .att-grid');
     L.classList.toggle('tapat', graella);
   }catch(e){}
 }
@@ -4409,12 +4431,22 @@ function progWeekTardes(w){
   });
   return out;
 }
+/* La setmana on som DE DEBÒ (pot ser de vacances). És la que porta el «• ara»,
+   l'etiqueta «· aquesta setmana» i la que recupera el botó «↺ Ves a la setmana actual».
+   No la barregis amb progCurrentIdx(), que diu quina setmana OBRIR. */
+function progRealIdx(){
+  const tISO=progDateToISO(progMondayOf(new Date()));
+  const i=PROG_WEEKS_ARR.findIndex(w=>w.monday===tISO);
+  if(i>=0) return i;
+  if(new Date() < PROG_WEEKS_ARR[0].mondayDate) return 0;
+  return PROG_WEEKS_ARR.length-1;
+}
 function progCurrentIdx(){
   const tISO=progDateToISO(progMondayOf(new Date()));
   const i=PROG_WEEKS_ARR.findIndex(w=>w.monday===tISO);
-  /* Si avui som de vacances (Nadal, Setmana Santa), saltar a la primera setmana lectiva
-     que ve: obrir la Programació i trobar-te una setmana buida «• ara» no serveix de res,
-     i és justament quan es prepara la tornada. */
+  /* Si avui som de vacances (Nadal, Setmana Santa), s'OBRE la primera setmana lectiva que
+     ve: trobar-te una setmana buida no serveix de res, i és quan es prepara la tornada.
+     Però «aquesta setmana» segueix sent la de debò: això ho diu progRealIdx(). */
   if(i>=0 && PROG_WEEKS_ARR[i].isVac){
     for(let j=i+1;j<PROG_WEEKS_ARR.length;j++) if(!PROG_WEEKS_ARR[j].isVac) return j;
   }
@@ -4836,7 +4868,7 @@ function buildCarpetaPanel(){
 }
 function renderProgramacio(S, sec){
   const subj=PROG_SUBJECTS.find(x=>x.id===PROG_SUBJECT)||PROG_SUBJECTS[0];
-  const curIdx=progCurrentIdx();
+  const curIdx=progRealIdx();     // la setmana d'ara de debò, per a «• ara» i el botó de tornar-hi
 
   const tabs=el('div','prog-tabs');
   PROG_SUBJECTS.forEach(sb=>{ const t=el('button','prog-tab'+(sb.id===PROG_SUBJECT?' on':'')); t.type='button';
@@ -5072,7 +5104,12 @@ function openProfileMenu(){
         localStorage.removeItem(STORE_KEY);
         localStorage.removeItem('coord_me');
         localStorage.removeItem('coord_pending');
-        localStorage.removeItem('coord_reptes_migrat');
+        /* ⚠️ `coord_reptes` SÍ (hi ha noms d'alumne), `coord_reptes_migrat` NO: aquest
+           no és una dada, és el pany que evita que reptMigraLocal() torni a pujar els
+           registres vells. Esborrant-lo, tancar la sessió ressuscitava el que s'havia
+           esborrat i ho tornava a enviar al servidor. */
+        localStorage.removeItem('coord_reptes');
+        localStorage.removeItem('coord_transport');
       }catch(e){}
       location.reload();
     }, { title: pend? 'Compte: hi ha canvis sense desar' : 'Tancar la sessió',
@@ -5080,7 +5117,7 @@ function openProfileMenu(){
   };
   srow.appendChild(sbtn); sortir.appendChild(srow); box.appendChild(sortir);
 
-  const acts=el('div','modal-actions'); const ok=el('button','btn btn-ghost'); ok.type='button'; ok.textContent='Tanca'; ok.onclick=close; acts.appendChild(ok); box.appendChild(acts);
+  const acts=el('div','modal-actions'); const ok=el('button','btn btn-ghost'); ok.type='button'; ok.textContent='Fet'; ok.onclick=close;   // «Tanca» es confonia amb «Tanca la sessió» acts.appendChild(ok); box.appendChild(acts);
   modal.appendChild(box); document.body.appendChild(modal);
   let desmunta=()=>{};
   function close(){ desmunta(); modal.remove(); }
