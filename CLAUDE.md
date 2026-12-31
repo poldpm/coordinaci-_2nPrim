@@ -110,7 +110,10 @@ scripts/                 ← eines de desenvolupament (NO van dins l'app):
                            prova.sh (ho passa TOT) · validate.sh (sintaxi)
                            prova_comu.js (bastida compartida de les proves de taula)
                            prova_llibres.js · prova_grups.js · prova_avisos.js (jsdom)
-                           prova_navegador.js (Chromium real) — tot plegat a §12
+                           prova_qa_comu.js (bastida de les proves en navegador)
+                           prova_navegador.js · prova_seccions.js · prova_adversarial.js
+                           prova_resp_a11y.js · prova_regressio.js (Chromium real)
+                           — tot plegat a §12
 Codi_AppsScript.gs       ← BACKEND. NO va MAI a GitHub (veure §10). Local + Apps Script.
 CLAUDE.md                ← aquest fitxer
 .gitignore               ← exclou Codi_AppsScript.gs, node_modules/ i .qa/ de git
@@ -694,11 +697,27 @@ reinstal·lar la PWA per veure els canvis.
     toquen. La comprovació de `fbApply` és justament per enxampar-ho (i ho va fer).
     ⚠️ Les `let`/`const` de dins d'un `eval` **no surten** al nostre àmbit (les funcions
     sí): per mirar o tocar una variable d'estat s'hi deixa una finestreta (`global.V`).
-  - **Prova en navegador** (`prova_navegador.js`): obre `index.html` en un Chromium real
-    servit des de `127.0.0.1` i hi clica a sobre. És l'**única que veu CSS i mides**, i
-    deixa captures a `.qa/`. Segur per disseny: a `127.0.0.1` l'app fa servir
-    **`coord_proves`** (§3), mai la de producció, i el script **talla tota la sortida a
-    internet** i sembra una còpia local.
+  - **Proves en navegador** (Chromium real, bastida compartida a `prova_qa_comu.js`):
+    són les **úniques que veuen CSS i mides**, i deixen captures a `.qa/`.
+    · `prova_navegador.js` — portada, avisos, llibres i gestió de grups.
+    · `prova_seccions.js` — recorre TOTES les seccions i les 4 eines i comprova que es
+      pinten, que no hi ha doble capçalera (§6) i que no peta res.
+    · `prova_adversarial.js` — XSS (avisos, tasques, noms d'alumne, llibres), entrades
+      buides, text de 12.000 caràcters, accents i emoji, doble clic, tornar enrere,
+      sense connexió i cap secret a la pàgina.
+    · `prova_resp_a11y.js` — 360/390/768/1024/1440 px i horitzontal, contrast WCAG,
+      focus visible, etiquetes, pes tipogràfic i consola/xarxa/rendiment.
+    · `prova_regressio.js` — un bloc per cada error trobat el 31-12-2026.
+    Segur per disseny: a `127.0.0.1` l'app fa servir **`coord_proves`** (§3), mai la de
+    producció, i els scripts **tallen tota la sortida a internet** i sembren una còpia
+    local amb noms d'alumne **inventats**.
+    ⚠️ El Chromium del sistema pot no lligar amb la versió de `playwright-core`: llavors,
+    `CHROMIUM=/ruta/al/chrome`.
+    ⚠️ Compte amb dos paranys d'aquestes proves, que ja han fet perdre temps: (1) sembrar
+    l'estat a CADA càrrega amb `addInitScript` fa que un `location.reload()` el torni a
+    posar i sembli que l'app no l'hagi esborrat — sembra només el primer cop; (2)
+    `innerText` només torna el text **renderitzat**, de manera que amb `-webkit-line-clamp`
+    se'n deixa; per comprovar què hi ha de debò, `textContent`.
   ⚠️ `node_modules/` i `package*.json` estan al `.gitignore`: les dependències són
   **només** de les proves i el projecte segueix **sense build**.
   Bugs que han enxampat i que les altres no podien veure:
@@ -709,7 +728,16 @@ reinstal·lar la PWA per veure els canvis.
   - el compositor d'avisos es quedava obert després de publicar, perquè el guard mirava
     si **qualsevol** element tenia el focus i el navegador el dona al botó que cliques;
   - assignar un llibre repintava la secció sencera (§9): saltava a dalt de tot i
-    pampalluguejava. La prova marca `.aut-taula` i comprova que segueixi sent la mateixa.
+    pampalluguejava. La prova marca `.aut-taula` i comprova que segueixi sent la mateixa;
+  - (31-12-2026, `/activarRobots`) un avís que contingués `<...>` sortia **en blanc** a la
+    portada, perquè `avisItem` li passava `stripHtml` i el cos d'un avís és text pla;
+  - l'editor de text enriquit carregava el cos **sense sanejar**: la targeta bloquejava
+    l'XSS però clicar ✏️ per editar l'executava;
+  - el botó flotant tapava les caselles de les graelles d'alumne al mòbil i es perdien
+    tocs (un de cada deu, en marcar 25 nens seguits);
+  - `provaRecarregar` mirava `PENDING.length`: amb una acció apartada per sempre (§7), el
+    dispositiu **no agafava mai** cap versió nova del codi;
+  - la rajola d'Eines deia «Encara buit» sempre, perquè `metaLabel` no hi tenia branca.
 - Cada canvi: edició petita i incremental, validar, i (si escau) provar la lògica
   de dates amb un mini-script de node abans de donar-ho per bo.
 
@@ -723,6 +751,34 @@ reinstal·lar la PWA per veure els canvis.
   no com a 40a setmana. Pendent: confirmar la lletra de classe (2nA/B/C).
 - **Omplir la programació** amb els continguts reals quan es tinguin.
 - (Opcional) fer el "fet" de tasques granular per eliminar el xoc rar de §7.
+
+### Trobat el 31-12-2026 (`/activarRobots`) i NO arreglat — decisions d'en Pol
+Per ordre de gravetat. El detall sencer, a `.qa/INFORME-ERRORS.md`.
+1. 🔴 **L'app no té cap autenticació i Firestore és obert a qualsevol anònim.** `login(id)`
+   només fa `ME=id`; les regles són `request.auth != null` amb inici de sessió anònim, i la
+   config de Firebase és pública per disseny. Comprovat EN VIU: amb aquella config s'obté
+   un token anònim i es poden **llegir i escriure** els documents de `coord`. Qualsevol que
+   trobi l'adreça pot veure i esborrar els noms dels alumnes, les marques de PI i conducta,
+   l'assistència i les autoritzacions. L'arranjament és un de sol: inici de sessió amb
+   Google i regles lligades als tres comptes. **És un canvi d'arquitectura, no de codi.**
+2. 🟠 **Quatre adreces de mestres al codi públic i a tot l'historial de Git.**
+   Treure-les del fitxer no les treu de l'historial; reescriure'l és irreversible.
+3. 🟠 **«Passa el pendent» mou la feina dels altres dos.** `doProgCarry` decideix què és
+   pendent amb `progItemDoneBy(it, ME)` però desa la llista COMPARTIDA: la setmana queda
+   buida per als tres i les tasques ja fetes reapareixen a la setmana següent.
+4. 🟠 **L'avís de llibres de la portada s'apaga** si un llibre d'una ALTRA classe no torna
+   mai: `buildLlibresPanel` mira un sol cicle (`llibCicleActual`, que és global) i després
+   filtra per la meva classe.
+5. 🟠 **El Racó dels reptes encara va amb el NOM SOL**: dos homònims de classes diferents
+   comparteixen registre i un dels dos seguiments es perd en escanejar.
+6. 🟡 **Canviar de pestanya de classe torna a dalt de tot** a autoritzacions i carpeta
+   viatgera (el mateix que es va arreglar als llibres el 09-11).
+7. 🟡 **Els comptadors grans sumen les tres classes** («Repartits 24/74») i «Copia qui
+   falta» copia les tres. Cada tutora només reclama la seva.
+8. 🟡 **30 noms de nens a la sembra de demostració** (`seed()`), amb les lletres de classe
+   reals i `flags` marcant-ne cinc. **Cal confirmar si són inventats.**
+9. ⚪ **159 regles amb `font-weight:800`**, per sobre del Bold 700 que marca la regla
+   tipogràfica. És la identitat visual de l'app; canviar-ho és una decisió de disseny.
 
 ---
 ### Com continuar amb Claude Code

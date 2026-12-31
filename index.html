@@ -166,7 +166,10 @@ a{color:var(--teal)}
 .pm-user b{font-family:var(--font-d);font-weight:600;color:var(--teal-ink);font-size:1.05rem;flex:1}
 .pm-cur{font-weight:800;font-size:.72rem;color:var(--c);background:color-mix(in srgb,var(--c) 15%,#fff);padding:2px 9px;border-radius:999px}
 .pm-notif{margin-top:14px;padding-top:14px;border-top:1.5px dashed var(--line)}
-.pm-nrow{display:flex;align-items:center;gap:12px}
+.pm-nrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+/* el text i el botó de tancar sessió no caben de costat en un mòbil estret */
+.pm-nrow .pm-ntxt{flex:1 1 180px;min-width:0}
+.pm-nrow .btn-danger{flex:0 0 auto}
 .pm-ntxt{flex:1}
 .pm-ntxt b{display:block;color:var(--teal-ink);font-family:var(--font-d);font-weight:600}
 .pm-ntxt small{color:var(--muted);font-weight:700;font-size:.82rem}
@@ -233,7 +236,7 @@ a{color:var(--teal)}
 .grp-cons-add select{min-width:130px;flex:1}
 .grp-cons-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .grp-cons{display:inline-flex;align-items:center;gap:7px;background:var(--panel-2);border-radius:999px;padding:.35em .5em .35em .8em;font-weight:800;font-size:.82rem;color:var(--teal-ink)}
-.grp-cons .gx{background:transparent;border:none;color:var(--muted);font-weight:900;font-size:1.05rem;line-height:1;padding:0 .1em;cursor:pointer}
+.grp-cons .gx{background:transparent;border:none;color:var(--muted);font-weight:800;font-size:1.05rem;line-height:1;padding:0 .1em;cursor:pointer}
 .grp-cons .gx:hover{color:var(--cristina)}
 .grp-generate{justify-content:center}
 .grp-results{display:grid;gap:18px}
@@ -403,7 +406,9 @@ a{color:var(--teal)}
   font-weight:700;background:var(--bg);color:var(--ink)}
 .llib-esb{margin-left:auto;color:var(--cristina)}
 /* el llibre assignat a cada alumne (botó que obre la tria) */
-.llib-pick{flex:1;min-width:0;text-align:left;border:1.5px solid var(--line);background:var(--bg);
+/* min-height 38px: és el botó que es toca 25 vegades seguides per repartir els llibres,
+   i era el més petit de la fila (29,8 px al mòbil, contra els 38 de la casella del costat). */
+.llib-pick{flex:1;min-width:0;min-height:38px;text-align:left;border:1.5px solid var(--line);background:var(--bg);
   border-radius:11px;padding:.45em .7em;font:inherit;font-weight:700;font-size:.9rem;color:var(--teal-ink);
   cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:.12s}
 .llib-pick:hover{border-color:var(--cyan)}
@@ -525,7 +530,8 @@ a{color:var(--teal)}
 .avis-veure:disabled{color:var(--muted);cursor:default}
 .nov-cmt{background:#fff4e0;color:#8a5600;font-weight:800}
 /* Mida tàctil mínima: abans hi havia icones de 34x29 px, per sota del que es pot tocar bé */
-.rept-icona,.read-btn,.back-btn,.prog-segbtn,.att-tab,.edit-btn,.del{min-height:40px;min-width:40px}
+.rept-icona,.read-btn,.back-btn,.prog-segbtn,.att-tab,.edit-btn,.del,
+.avis-llegit,.avis-contesta{min-height:40px;min-width:40px}
 .read-btn,.prog-segbtn,.att-tab{min-width:0;padding-left:.9em;padding-right:.9em}
 .sync-badge{position:fixed;left:14px;bottom:14px;z-index:60;font:inherit;font-weight:800;font-size:.82rem;
   padding:.55em .9em;border-radius:999px;border:1.5px solid #e0a03a;background:#fff6e6;color:#8a5a08;
@@ -780,7 +786,7 @@ button.prog-note-ico:hover{transform:scale(1.08)}
 .hbox .icon{width:13px;height:13px;stroke:var(--acabada);stroke-width:3.5;opacity:0}
 .hbox:hover .icon{opacity:.55}
 .htitle{flex:1;font-weight:700;color:var(--teal-ink);font-size:.9rem;min-width:0;line-height:1.3}
-.hstatus{font-weight:800;font-size:.68rem;padding:.16em .5em;border-radius:999px;color:#fff;flex:none}
+.hstatus{font-weight:800;font-size:.72rem;padding:.16em .5em;border-radius:999px;color:#fff;flex:none}
 .wk-day{text-align:center;min-width:46px;border-radius:11px;padding:5px 6px;font-family:var(--font-d);color:#fff;flex:none}
 .wk-day .wd{font-size:.6rem;font-weight:700;text-transform:uppercase;opacity:.92;line-height:1.1}
 .wk-day .dn{font-size:1.05rem;font-weight:600;line-height:1}
@@ -1018,6 +1024,8 @@ textarea.input{resize:vertical;min-height:74px}
 
 /* ---------- floating launcher ---------- */
 .launcher{position:fixed;right:20px;bottom:22px;z-index:40}
+/* A les graelles d'alumne per fila s'amaga: tapava les caselles i es perdien tocs. */
+.launcher.tapat{display:none}
 .launch-btn{width:60px;height:60px;border-radius:20px;border:none;background:linear-gradient(180deg,var(--teal),#0c4e63);
   color:#fff;display:grid;place-items:center;box-shadow:0 14px 30px -8px rgba(12,70,88,.6);transition:transform .16s}
 .launch-btn:hover{transform:translateY(-3px) rotate(-4deg)}
@@ -1274,7 +1282,8 @@ textarea.input{resize:vertical;min-height:74px}
        controls de baix sota la barra de gest) --- */
 .launcher{bottom:calc(22px + env(safe-area-inset-bottom))}
 /* Mida tàctil mínima: abans hi havia icones de 34x29 px, per sota del que es pot tocar bé */
-.rept-icona,.read-btn,.back-btn,.prog-segbtn,.att-tab,.edit-btn,.del{min-height:40px;min-width:40px}
+.rept-icona,.read-btn,.back-btn,.prog-segbtn,.att-tab,.edit-btn,.del,
+.avis-llegit,.avis-contesta{min-height:40px;min-width:40px}
 .read-btn,.prog-segbtn,.att-tab{min-width:0;padding-left:.9em;padding-right:.9em}
 .sync-badge{bottom:calc(14px + env(safe-area-inset-bottom))}
 .sheet .panel{padding-bottom:calc(26px + env(safe-area-inset-bottom))}
@@ -1617,7 +1626,16 @@ const nowISO = () => new Date().toISOString();
 const slug = s => (s||'').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||uid();
 
 function safeLoad(){ try{ const r=localStorage.getItem(STORE_KEY); return r?JSON.parse(r):null; }catch(e){ return null; } }
-function safeSave(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(STATE)); }catch(e){ try{ _avisaQuota(); }catch(_){} } }
+/* ⚠️ No deixis mai la còpia al disc si ningú no ha entrat.
+   L'arrencada baixa l'estat del núvol ABANS que es triï perfil. Sense aquesta
+   comprovació, «Tanca la sessió» no servia de res: esborrava la còpia, recarregava,
+   i l'app se la tornava a desar tota sola mentre encara eres a la pantalla d'entrada.
+   En memòria sí que hi és (cal, per entrar a l'instant); al disc, només un cop has entrat. */
+function _haEntrat(){ try{ return !!localStorage.getItem('coord_me'); }catch(e){ return false; } }
+function safeSave(){
+  if(!_haEntrat()) return;
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(STATE)); }catch(e){ try{ _avisaQuota(); }catch(_){} }
+}
 
 /* --- API única: avui DEMO, demà Sheets (mateixa firma) --- */
 const api = {
@@ -3047,7 +3065,11 @@ function sanitizeHtml(html){
 function richEditor(initialHtml){
   const wrap=el('div','rich');
   const tb=el('div','rich-tb');
-  const ed=el('div','rich-ed'); ed.contentEditable='true'; ed.innerHTML=initialHtml||'';
+  /* ⚠️ sanitizeHtml TAMBÉ aquí. La targeta ja el passava en MOSTRAR el cos, però
+     l'editor el carregava cru: clicar ✏️ per editar una entrada amb un cos maliciós
+     executava el codi. Comprovat en un Chrome de debò amb quatre càrregues (img
+     onerror i tres mXSS): totes bloquejades a la targeta i totes executades a l'editor. */
+  const ed=el('div','rich-ed'); ed.contentEditable='true'; ed.innerHTML=sanitizeHtml(initialHtml||'');
   const btn=(label,title,fn)=>{ const b=el('button','rich-btn'); b.type='button'; b.title=title; b.innerHTML=label;
     b.onmousedown=e=>e.preventDefault(); b.onclick=()=>{ ed.focus(); fn(); }; return b; };
   const sep=()=>el('span','rich-sep');
@@ -3292,6 +3314,7 @@ function buildLogin(){
 async function login(id){
   ME=id;
   try{ localStorage.setItem('coord_me',id); }catch(e){}
+  try{ safeSave(); }catch(e){}   // ara que ja hi ha perfil, desa la còpia per a la propera vegada
   $('#login').classList.add('gone');
   $('#app').classList.remove('hidden');
   $('#launcher').classList.remove('hidden');
@@ -3326,6 +3349,11 @@ $('#avisBtn').onclick=()=>openSection(AVIS_SEC);
 
 /* ---------- HOME ---------- */
 function goHome(){
+  /* ⚠️ CURRENT=null: openSection només reinicia l'estat de dins d'una secció quan
+     `id!==CURRENT`. Si la portada el deixava apuntant a «eines», tornar-hi des de la
+     portada et deixava dins de l'última eina en comptes de la llista (bug real). */
+  CURRENT=null; CURRENT_SUB=null;
+  try{ $('#launcher').classList.remove('tapat'); }catch(e){}
   EDITING=null; SCHEDULING=null; PICNIC_SUB=null; PICNIC_RESULT=null; AUT_SUB=null; AUT_CONFIG=false;
   $('#section').classList.add('hidden'); $('#section').innerHTML='';
   $('#home').classList.remove('hidden');
@@ -3528,7 +3556,12 @@ function avisItem(e){
 
   /* el text, sencer i a tota l'amplada; el clic l'obre amb els comentaris */
   const tx=el('button','avis-text'); tx.type='button';
-  tx.textContent=stripHtml(e.body||'').replace(/\s+/g,' ').trim();
+  /* ⚠️ RES de stripHtml aquí. El cos d'un avís és SEMPRE text pla (la secció `avisos`
+     no és `rich` i el modal ràpid és una sola caixa de text), de manera que stripHtml no
+     en treia HTML: es menjava el que havia escrit la mestra. Un avís com
+     «si a<b, parlem-ne» sortia TALLAT, i un que fos tot «<...>» sortia EN BLANC a la
+     portada, tot i que el text es desava bé. textContent ja és segur per si sol. */
+  tx.textContent=String(e.body||'').replace(/\s+/g,' ').trim();
   tx.title='Obre l’avís';
   tx.onclick=()=>obreAvisAmbComentaris(e);
   it.appendChild(tx);
@@ -3964,6 +3997,10 @@ function renderBento(){
 }
 function metaLabel(sec){
   if(sec.id==='comandes'){ return 'Full de material'; }
+  /* Sense aquesta línia queia al cas per defecte, que compta `entries` de la secció
+     «eines» — i no n'hi ha cap mai. La rajola deia «Encara buit» tot i tenir-hi dins
+     les quatre eines i les 110 caixes del racó dels reptes. */
+  if(sec.type==='eines'){ return 'Reptes, grups, llibres i assistència'; }
   /* Mentre baixa la primera carrega, dir «Encara buit» fa pensar que s'ha perdut
      la feina. Es diu clarament que esta carregant. */
   if(BOOTING && !DEMO_MODE && !(STATE.entries||[]).length && !(STATE.tasks||[]).length) return 'Carregant…';
@@ -4207,6 +4244,19 @@ function buildSecHero(S,sec,opts){
   }
   hero.appendChild(row); S.appendChild(hero);
 }
+/* El botó flotant va fix a baix a la dreta i tapa el que hi hagi a sota. A les graelles
+   d'alumne per fila (llibres, autoritzacions, gestió de grups) es toquen 25 caselles
+   seguides i SEMPRE n'hi ha alguna que cau just a sota: el toc es perd i sembla que no
+   hagi funcionat. Comprovat al mòbil amb elementFromPoint. En aquestes pantalles,
+   doncs, s'amaga; per navegar hi ha el botó d'inici de la barra de dalt. */
+function ajustaLauncher(){
+  try{
+    const S=$('#section'), L=$('#launcher');
+    if(!L) return;
+    const graella = S && !S.classList.contains('hidden') && !!S.querySelector('.aut-taula');
+    L.classList.toggle('tapat', graella);
+  }catch(e){}
+}
 function animateIn(S){
   S.animate([{opacity:0,transform:'translateY(26px)'},{opacity:1,transform:'none'}],{duration:340,easing:'cubic-bezier(.2,1,.3,1)'});
   window.scrollTo({top:0,behavior:'smooth'});
@@ -4362,6 +4412,12 @@ function progWeekTardes(w){
 function progCurrentIdx(){
   const tISO=progDateToISO(progMondayOf(new Date()));
   const i=PROG_WEEKS_ARR.findIndex(w=>w.monday===tISO);
+  /* Si avui som de vacances (Nadal, Setmana Santa), saltar a la primera setmana lectiva
+     que ve: obrir la Programació i trobar-te una setmana buida «• ara» no serveix de res,
+     i és justament quan es prepara la tornada. */
+  if(i>=0 && PROG_WEEKS_ARR[i].isVac){
+    for(let j=i+1;j<PROG_WEEKS_ARR.length;j++) if(!PROG_WEEKS_ARR[j].isVac) return j;
+  }
   if(i>=0) return i;
   if(new Date() < PROG_WEEKS_ARR[0].mondayDate) return 0;
   return PROG_WEEKS_ARR.length-1;
@@ -4923,7 +4979,7 @@ function renderProgramacio(S, sec){
     if(!pending.length){ toast('No hi ha cap tasca pendent'); return; }
     askConfirm(pending.length+(pending.length===1?' tasca pendent passar\u00e0':' tasques pendents passaran')+' a la setmana seg\u00fcent de '+subj.name+'. Les fetes es queden aqu\u00ed.',
       ()=>progMaterializeSeed(PROG_SUBJECT).then(()=>doProgCarry(PROG_SUBJECT, w.monday, items)),
-      {title:'Passar el pendent?', confirmLabel:'Passa'});
+      {title:'Passar el pendent?', confirmLabel:'Passa', icon:'\u21AA', danger:false});   // no esborra res
   };
   const shift=el('button','prog-shiftbtn'); shift.type='button'; shift.innerHTML='\u21aa Setmana sencera no feta';
   shift.onclick=()=>{
@@ -4991,6 +5047,39 @@ function openProfileMenu(){
   nrow.appendChild(sw); nsec.appendChild(nrow);
   const hint=el('div','pm-hint'); hint.textContent='Rebr\u00e0s un correu al teu compte de l\u2019escola amb les tasques i correus pendents. Si no tens res pendent, no se t\u2019envia res.';
   nsec.appendChild(hint); box.appendChild(nsec);
+  /* --- Tancar la sessió i deixar net el dispositiu ---
+     L'app desa l'estat SENCER a localStorage (STORE_KEY), i allà hi ha els noms dels
+     alumnes i les notes de PI i de conducta. En un ordinador compartit de l'escola això
+     es quedava per sempre: no hi havia cap manera de treure-ho. */
+  const sortir=el('div','pm-notif');
+  const srow=el('div','pm-nrow');
+  srow.innerHTML='<div class="pm-ntxt"><b>Tanca la sessió en aquest aparell</b>'
+    +'<small>Esborra del navegador la còpia de les dades (alumnes, notes…). Al servidor no es toca res.</small></div>';
+  const sbtn=el('button','btn btn-danger'); sbtn.type='button'; sbtn.textContent='Tanca la sessió';
+  sbtn.onclick=()=>{
+    /* ⚠️ Tancar ABANS el popup del perfil: si no, es queda a sobre del de confirmació i
+       li menja els clics (no es pot prémer «Tanca la sessió»). */
+    close();
+    let pend=0;
+    try{ pend=(JSON.parse(localStorage.getItem('coord_pending')||'[]')||[]).length; }catch(e){}
+    const avis = pend
+      ? 'Encara queden ' + pend + ' ' + plural(pend,'canvi','canvis') + ' per desar al servidor. Si tanques la '
+        + 'sessió ara, ES PERDRAN. Connecta\u2019t i espera que desaparegui l\u2019avís «sense desar».'
+      : 'S\u2019esborrarà d\u2019aquest navegador la còpia de les dades. Al servidor no es toca res, i '
+        + 'en tornar a entrar es baixa tot un altre cop.';
+    askConfirm(avis, ()=>{
+      try{
+        localStorage.removeItem(STORE_KEY);
+        localStorage.removeItem('coord_me');
+        localStorage.removeItem('coord_pending');
+        localStorage.removeItem('coord_reptes_migrat');
+      }catch(e){}
+      location.reload();
+    }, { title: pend? 'Compte: hi ha canvis sense desar' : 'Tancar la sessió',
+         confirmLabel: pend? 'Tanca i perd-los' : 'Tanca la sessió', danger:true, icon: pend? '\u26A0\uFE0F' : '\uD83D\uDC4B' });
+  };
+  srow.appendChild(sbtn); sortir.appendChild(srow); box.appendChild(sortir);
+
   const acts=el('div','modal-actions'); const ok=el('button','btn btn-ghost'); ok.type='button'; ok.textContent='Tanca'; ok.onclick=close; acts.appendChild(ok); box.appendChild(acts);
   modal.appendChild(box); document.body.appendChild(modal);
   let desmunta=()=>{};
@@ -5160,6 +5249,7 @@ function openSection(id){
   else renderEntries(S,sec,null);
   animateIn(S);
   lligaEtiquetes(S);
+  ajustaLauncher();
 }
 function openSubtheme(sectionId, subId){
   const sec=secById(sectionId);
@@ -5192,6 +5282,7 @@ function openSubtheme(sectionId, subId){
   }
   animateIn(S);
   lligaEtiquetes(S);
+  ajustaLauncher();   // autoritzacions i pícnics també són graelles d'alumne per fila
 }
 function reopen(sec, subId){ subId ? openSubtheme(sec.id, subId) : openSection(sec.id); }
 
@@ -8691,7 +8782,12 @@ function openAndFlash(itemId){
 function provaRecarregar(){
   if(!window._needsReload) return;
   try{ if(typeof sectionBusy==='function' && sectionBusy()) return; }catch(e){}
-  if(PENDING && PENDING.length) return;      // primer que s'enviï el que hi ha pendent
+  /* ⚠️ `some(enviable)`, no `length`. Una acció que el servidor rebutja com a permanent
+     s'aparta als 2 intents però NO s'esborra mai (§7). Amb `length`, aquell dispositiu
+     es quedava amb el codi vell PER SEMPRE, i justament en el cas en què la versió nova
+     feia més falta. La cua no es perd en recarregar: és a localStorage i a l'arrencada es
+     torna a provar tot (és el mateix que ja fa passaAFirebase). */
+  if(PENDING && PENDING.some(enviable)) return;   // el que encara es pot enviar, primer
   if(_inflight) return;                      // hi ha una desada en vol: recarregar l'avortaria
                                              // i el canvi no arribaria ni al servidor ni a la cua
   window._needsReload=false; location.reload();
